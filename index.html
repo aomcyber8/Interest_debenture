@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="ระบบคำนวณดอกเบี้ยหุ้นกู้ตามมาตรฐาน Actual/365 พร้อมตารางจ่ายดอกเบี้ยและหักภาษี ณ ที่จ่าย" />
+  <title>ระบบคำนวณดอกเบี้ยหุ้นกู้ | Bond Interest Calculator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="container">
+      <span class="header__icon">🏦</span>
+      <h1 class="header__title">ระบบคำนวณดอกเบี้ยหุ้นกู้</h1>
+      <p class="header__subtitle">คำนวณดอกเบี้ยตามมาตรฐาน Actual/365 พร้อมตารางจ่ายดอกเบี้ยและภาษีหัก ณ ที่จ่าย</p>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main">
+    <div class="container">
+      <div class="grid">
+
+        <!-- Left: Input Form -->
+        <div class="card form-card">
+          <h2 class="card__title">
+            <span class="card__title-icon">📋</span>
+            ข้อมูลหุ้นกู้
+          </h2>
+
+          <form id="bondForm" autocomplete="off">
+            <!-- Bond Name -->
+            <div class="form-group">
+              <label for="bondName">ชื่อหุ้นกู้</label>
+              <input type="text" id="bondName" placeholder="เช่น บมจ. ไทยออยล์ 2029" />
+            </div>
+
+            <!-- Par Value & Units -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="parValue">มูลค่าที่ตราไว้ (บาท)</label>
+                <input type="number" id="parValue" value="1000" min="0" step="0.01" required />
+              </div>
+              <div class="form-group">
+                <label for="units">จำนวนหน่วย</label>
+                <input type="number" id="units" value="100" min="1" step="1" required />
+              </div>
+            </div>
+
+            <!-- Coupon Rate -->
+            <div class="form-group">
+              <label for="couponRate">อัตราดอกเบี้ย (% ต่อปี)</label>
+              <input type="number" id="couponRate" value="3.50" min="0" step="0.01" required />
+            </div>
+
+            <!-- Issue Date & Maturity -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="issueDate">วันที่ออกหุ้นกู้</label>
+                <input type="date" id="issueDate" required />
+              </div>
+              <div class="form-group">
+                <label for="maturityDate">วันครบกำหนดไถ่ถอน</label>
+                <input type="date" id="maturityDate" required />
+              </div>
+            </div>
+
+            <!-- Frequency & Tax -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="frequency">งวดการจ่ายดอกเบี้ย</label>
+                <select id="frequency">
+                  <option value="monthly">รายเดือน</option>
+                  <option value="quarterly">รายไตรมาส (3 เดือน)</option>
+                  <option value="semi-annual" selected>ราย 6 เดือน</option>
+                  <option value="annual">รายปี</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="taxRate">ภาษีหัก ณ ที่จ่าย (%)</label>
+                <input type="number" id="taxRate" value="15" min="0" max="100" step="0.01" required />
+              </div>
+            </div>
+
+            <!-- Calculate Button -->
+            <button type="submit" id="btnCalculate" class="btn btn--primary">
+              ⚡ คำนวณดอกเบี้ย
+            </button>
+          </form>
+        </div>
+
+        <!-- Right: Results -->
+        <div>
+          <!-- Empty State -->
+          <div id="emptyState" class="card empty-state">
+            <div class="empty-state__icon">📊</div>
+            <p class="empty-state__text">กรอกข้อมูลแล้วกด <strong>"คำนวณดอกเบี้ย"</strong> เพื่อดูผลลัพธ์</p>
+          </div>
+
+          <!-- Results (hidden initially) -->
+          <div id="results" class="results">
+            <!-- Bond Info -->
+            <div class="bond-info">
+              <span id="bondInfoName" class="bond-info__name"></span>
+              <span id="bondInfoDetail" class="bond-info__detail"></span>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="summary-grid">
+              <div class="summary-card summary-card--gold">
+                <div class="summary-card__label">ดอกเบี้ยรวมทั้งหมด</div>
+                <div id="totalGross" class="summary-card__value">0.00</div>
+                <div class="summary-card__sub">บาท (ก่อนหักภาษี)</div>
+              </div>
+              <div class="summary-card summary-card--rose">
+                <div class="summary-card__label">ภาษีหัก ณ ที่จ่าย</div>
+                <div id="totalTax" class="summary-card__value">0.00</div>
+                <div class="summary-card__sub">บาท</div>
+              </div>
+              <div class="summary-card summary-card--emerald">
+                <div class="summary-card__label">ดอกเบี้ยสุทธิ</div>
+                <div id="totalNet" class="summary-card__value">0.00</div>
+                <div class="summary-card__sub">บาท (หลังหักภาษี)</div>
+              </div>
+              <div class="summary-card summary-card--blue">
+                <div class="summary-card__label">จำนวนงวด</div>
+                <div id="totalPeriods" class="summary-card__value">0</div>
+                <div class="summary-card__sub">งวดทั้งหมด</div>
+              </div>
+              <div class="summary-card summary-card--purple">
+                <div class="summary-card__label">สุทธิเฉลี่ย/งวด</div>
+                <div id="perPeriodNet" class="summary-card__value">0.00</div>
+                <div class="summary-card__sub">บาท</div>
+              </div>
+            </div>
+
+            <!-- Chart -->
+            <div class="chart-container">
+              <div class="chart-container__title">📈 กราฟดอกเบี้ยรับสุทธิรายงวด</div>
+              <canvas id="interestChart"></canvas>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="btn-group">
+              <button type="button" id="btnExportCSV" class="btn btn--secondary">📥 Export CSV</button>
+              <button type="button" id="btnPrint" class="btn btn--secondary">🖨️ พิมพ์</button>
+            </div>
+
+            <!-- Schedule Table -->
+            <div class="card" style="margin-top: 28px; padding: 0; overflow: hidden;">
+              <h3 class="card__title" style="padding: 24px 24px 16px;">
+                <span class="card__title-icon">📅</span>
+                ตารางกำหนดการจ่ายดอกเบี้ย
+              </h3>
+              <div class="table-wrapper">
+                <table class="schedule-table">
+                  <thead>
+                    <tr>
+                      <th>งวดที่</th>
+                      <th>วันเริ่มต้น</th>
+                      <th>วันสิ้นสุด</th>
+                      <th>จำนวนวัน</th>
+                      <th>ดอกเบี้ยรวม</th>
+                      <th>ภาษีหัก</th>
+                      <th>ดอกเบี้ยสุทธิ</th>
+                    </tr>
+                  </thead>
+                  <tbody id="scheduleBody"></tbody>
+                  <tfoot id="scheduleFoot"></tfoot>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
